@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Health Dashboard</title>
+
+<style>
+:root {
+  --bg: #f8fafc;
+  --panel: #ffffff;
+  --text: #1e293b;
+  --border: #e5e7eb;
+  --primary: #3b82f6;
+}
+
+.dark {
+  --bg: #0b1220;
+  --panel: #0f172a;
+  --text: #e5e7eb;
+  --border: #1f2937;
+}
+
+* {
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:'Inter', sans-serif;
+  transition: all 0.25s ease;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* LAYOUT */
+.container {
+  display:flex;
+  height:100vh;
+}
+
+/* PANELS */
+.left-panel {
+  flex:1;
+  padding:2.5rem;
+  background:var(--panel);
+  border-right:1px solid var(--border);
+}
+
+.right-panel {
+  flex:1;
+  padding:2.5rem;
+  display:flex;
+  flex-direction: column;   /* FIX */
+  align-items:center;
+  justify-content:center;
+}
+
+/* HEADER */
+.header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:2rem;
+}
+
+.toggle {
+  cursor:pointer;
+  padding:6px 12px;
+  border-radius:20px;
+  background:var(--primary);
+  color:white;
+  font-size:0.8rem;
+}
+
+/* INPUTS */
+.input-group {
+  margin-bottom:1rem;
+}
+
+label {
+  font-size:0.85rem;
+}
+
+input, select {
+  width:100%;
+  padding:10px;
+  margin-top:5px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:var(--panel);
+  color:var(--text);
+}
+
+input:focus {
+  outline:none;
+  border-color:var(--primary);
+}
+
+/* BUTTON */
+button {
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  border-radius:8px;
+  border:none;
+  background:var(--primary);
+  color:white;
+  font-weight:600;
+  cursor:pointer;
+}
+
+button:hover {
+  transform:translateY(-2px);
+}
+
+/* RESULT */
+.cards {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  width:100%;
+  max-width:500px;
+}
+
+/* CARD */
+.card {
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:1rem;
+}
+
+.card h3 {
+  font-size:0.8rem;
+  opacity:0.7;
+}
+
+.card p {
+  font-size:1.5rem;
+  font-weight:bold;
+}
+
+/* COLORS */
+.normal { color:#22c55e; }
+.under { color:#38bdf8; }
+.over { color:#f59e0b; }
+.obese { color:#ef4444; }
+
+/* FIXED OUTPUT STACK */
+.info {
+  margin-top:20px;
+  font-size:0.85rem;
+  opacity:0.7;
+  display:block;  /* FIX */
+  width:100%;
+  max-width:500px;
+}
+
+.suggestion {
+  margin-top:8px;
+  display:block;  /* FIX */
+  width:100%;
+  max-width:500px;
+  line-height:1.4;
+}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .container { flex-direction:column; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- LEFT -->
+<div class="left-panel">
+  <div class="header">
+    <h2>Health Dashboard</h2>
+    <div class="toggle" onclick="toggleMode()">🌙 Mode</div>
+  </div>
+
+  <div class="input-group">
+    <label>Height (cm)</label>
+    <input type="number" id="height">
+  </div>
+
+  <div class="input-group">
+    <label>Weight (kg)</label>
+    <input type="number" id="weight">
+  </div>
+
+  <div class="input-group">
+    <label>Age</label>
+    <input type="number">
+  </div>
+
+  <div class="input-group">
+    <label>Gender</label>
+    <select>
+      <option>Male</option>
+      <option>Female</option>
+    </select>
+  </div>
+
+  <button onclick="calculate()">Calculate</button>
+</div>
+
+<!-- RIGHT -->
+<div class="right-panel">
+
+  <div class="cards">
+
+    <div class="card">
+      <h3>BMI</h3>
+      <p id="bmi">—</p>
+    </div>
+
+    <div class="card">
+      <h3>Status</h3>
+      <p id="status">—</p>
+    </div>
+
+    <div class="card">
+      <h3>Ideal</h3>
+      <p id="ideal">—</p>
+    </div>
+
+    <div class="card">
+      <h3>Adjust</h3>
+      <p id="adjust">—</p>
+    </div>
+
+  </div>
+
+  <!-- FIXED PART -->
+  <div class="info">Healthy BMI: 18.5 – 24.9</div>
+  <div class="suggestion" id="suggestion"></div>
+
+</div>
+
+</div>
+
+<script>
+function toggleMode(){
+  document.body.classList.toggle("dark");
+}
+
+function calculate(){
+  let h=parseFloat(document.getElementById("height").value);
+  let w=parseFloat(document.getElementById("weight").value);
+
+  if(!h||!w){alert("Enter values");return;}
+
+  let hm=h/100;
+  let bmi=(w/(hm*hm)).toFixed(1);
+
+  let status="",cls="";
+  if(bmi<18.5){status="Underweight";cls="under";}
+  else if(bmi<25){status="Normal";cls="normal";}
+  else if(bmi<30){status="Overweight";cls="over";}
+  else{status="Obese";cls="obese";}
+
+  document.getElementById("bmi").innerText=bmi;
+
+  let s=document.getElementById("status");
+  s.innerText=status;
+  s.className=cls;
+
+  let min=(18.5*hm*hm).toFixed(1);
+  let max=(24.9*hm*hm).toFixed(1);
+  document.getElementById("ideal").innerText=min+"-"+max+"kg";
+
+  let adj="";
+  if(bmi<18.5) adj="+"+(min-w).toFixed(1)+"kg";
+  else if(bmi>24.9) adj="-"+(w-max).toFixed(1)+"kg";
+  else adj="Perfect";
+
+  document.getElementById("adjust").innerText=adj;
+
+  let msg="";
+  if(bmi<18.5) msg="Increase calorie intake.";
+  else if(bmi<25) msg="Healthy! Maintain lifestyle.";
+  else msg="Exercise and control diet.";
+
+  document.getElementById("suggestion").innerText=msg;
+}
+</script>
+
+</body>
+</html>
